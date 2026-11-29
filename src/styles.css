@@ -792,7 +792,7 @@
   background: color-mix(in oklab, var(--background) 94%, transparent);
   border: 1px solid var(--border);
   border-radius: 1rem;
-  box-shadow: 0 6px 24px -18px rgba(15, 23, 42, 0.45);
+  box-shadow: var(--c-bubble-shadow);
   overflow: visible;
 }
 
@@ -854,4 +854,41 @@
   }
   .c-nav-tab--active:hover { transform: scale(1.06); }
   .c-subtab[data-state="active"]:hover { transform: scale(1.02); }
+}
+
+/* Sign-in bubbles: the Worker/Admin switch, the password field and the
+   Sign In button share one white fill and one soft depth shadow. */
+:root {
+  --c-bubble-shadow: 0 6px 24px -18px rgba(15, 23, 42, 0.45);
+}
+.dark {
+  --c-bubble-shadow: 0 6px 24px -16px rgba(0, 0, 0, 0.65);
+}
+.c-bubble {
+  background-color: color-mix(in oklab, var(--background) 94%, transparent);
+  border: 1px solid var(--border);
+  box-shadow: var(--c-bubble-shadow);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+.c-bubble:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--c-bubble-shadow),
+    0 0 0 3px color-mix(in oklab, var(--primary) 12%, transparent);
+}
+.c-bubble--cta {
+  box-shadow:
+    var(--c-bubble-shadow),
+    0 12px 26px -16px color-mix(in oklab, var(--primary) 60%, transparent);
+  transition: box-shadow 180ms ease, transform 150ms ease;
+}
+@media (hover: hover) {
+  .c-bubble--cta:hover {
+    box-shadow:
+      var(--c-bubble-shadow),
+      0 16px 30px -14px color-mix(in oklab, var(--primary) 65%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-bubble, .c-bubble--cta { transition: none; }
 }

@@ -49,7 +49,7 @@ export function PasswordSignIn({
                 onChange={(e) => onChange(numeric ? e.target.value.replace(/\D/g, "") : e.target.value)}
                 autoFocus
                 placeholder="Enter password"
-                className="h-[60px] rounded-2xl bg-background border border-border/60 pl-4 pr-14 font-sans text-base tracking-normal shadow-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary/40"
+                className="c-bubble h-[60px] rounded-2xl pl-4 pr-14 font-sans text-base tracking-normal"
               />
               <button
                 type="button"
@@ -64,7 +64,7 @@ export function PasswordSignIn({
           <Button
             type="submit"
             style={{ background: "var(--gradient-primary)", color: "var(--primary-foreground)" }}
-            className="w-full h-[60px] rounded-2xl text-base font-semibold shadow-sm transition-transform duration-150 hover:scale-[1.03] active:scale-[1.03] motion-reduce:transform-none"
+            className="c-bubble--cta w-full h-[60px] rounded-2xl text-base font-semibold transition-transform duration-150 hover:scale-[1.03] active:scale-[1.03] motion-reduce:transform-none"
             disabled={pending || !value}
           >
             {pending ? "Signing in…" : "Sign In"}
