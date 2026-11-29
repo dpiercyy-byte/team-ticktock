@@ -2,3 +2,4 @@
 - Format receipt merchant names only at the Google Sheets export boundary so stored scan and edit values remain unchanged.- Store crew schedules in `schedule_assignments` (one row per worker per day, unique); deny-all RLS and all access via token-checked server functions in `src/lib/schedule.functions.ts`, matching the rest of the app.
 - Keep the schedule table's horizontal scroll area inside its rounded card wrapper so the card's overflow clipping cannot disable mobile scrolling.
 - Park Ledger at its parent route with a redirect to `/admin` and omit its admin navigation link; preserve child routes, shared services, and data for future reuse.
+- Default `Button` variant uses the light blue `.cw-btn` style (styles.css), not solid primary; selected tabs/buttons use foreground (black) text so the app reads as one light-blue theme.

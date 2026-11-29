@@ -618,7 +618,7 @@
 }
 .c-nav-item--active .c-nav-icon {
   background: color-mix(in oklab, var(--primary) 14%, transparent);
-  color: var(--primary);
+  color: var(--foreground);
 }
 
 /* ================================================================
@@ -774,7 +774,7 @@
 .c-subtab[data-state="active"] {
   border-color: color-mix(in oklab, var(--primary) 45%, transparent);
   background-color: color-mix(in oklab, var(--primary) 8%, transparent);
-  color: var(--primary);
+  color: var(--foreground);
   box-shadow: none;
   transform: scale(1.02);
   animation: c-subtab-inflate 360ms cubic-bezier(.34,1.56,.64,1);
@@ -818,4 +818,40 @@
 .cw-shift--flag {
   background: color-mix(in oklab, var(--destructive) 10%, transparent);
   box-shadow: inset 4px 0 0 var(--destructive);
+}
+
+/* Light blue default button (replaces solid deep blue) */
+.cw-btn {
+  background: color-mix(in oklab, var(--primary) 14%, var(--card));
+  color: var(--foreground);
+  border: 1px solid color-mix(in oklab, var(--primary) 35%, transparent);
+  transition: background-color 180ms, border-color 180ms, box-shadow 180ms;
+}
+@media (hover: hover) {
+  .cw-btn:hover {
+    background: color-mix(in oklab, var(--primary) 22%, var(--card));
+    border-color: color-mix(in oklab, var(--primary) 50%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 8%, transparent);
+  }
+}
+
+/* Tabs: outline grows with the tab. The line is drawn on the tab itself
+   (inset ring + border), and tap/focus rings are removed so no separate
+   line stays behind at the original size. */
+.c-nav-tab, .c-subtab { transform-origin: center; -webkit-tap-highlight-color: transparent; }
+.c-nav-tab:focus:not(:focus-visible), .c-subtab:focus:not(:focus-visible) {
+  outline: none; box-shadow: none; --tw-ring-shadow: 0 0 #0000; --tw-ring-offset-shadow: 0 0 #0000;
+}
+.c-nav-tab--active, .c-subtab[data-state="active"] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent);
+  --tw-ring-shadow: 0 0 #0000; --tw-ring-offset-shadow: 0 0 #0000;
+}
+@media (hover: hover) {
+  .c-nav-tab:hover, .c-subtab:hover {
+    transform: scale(1.04);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent),
+                0 0 0 3px color-mix(in oklab, var(--primary) 8%, transparent);
+  }
+  .c-nav-tab--active:hover { transform: scale(1.06); }
+  .c-subtab[data-state="active"]:hover { transform: scale(1.02); }
 }

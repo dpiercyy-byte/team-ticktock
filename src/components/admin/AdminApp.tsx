@@ -4199,7 +4199,7 @@ function AdminAddReceiptsDialog({
                   onClick={() => setMaterialType("regular")}
                   className={`h-9 rounded-md border text-sm font-medium transition ${
                     materialType === "regular"
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-primary bg-primary/10 text-foreground"
                       : "border-border bg-background text-foreground hover:bg-muted"
                   }`}
                 >
