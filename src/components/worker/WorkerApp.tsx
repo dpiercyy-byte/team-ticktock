@@ -19,6 +19,7 @@ import {
   Wifi, WifiOff, LogOut, Briefcase, Clock, Receipt, X, FileText, Trash2, Paperclip, Banknote,
   MapPin, MapPinOff, CloudOff, RefreshCw, AlertCircle, Loader2, ChevronLeft, ChevronRight, Shuffle,
 } from "lucide-react";
+import { SignInSwitch } from "@/components/SignInSwitch";
 import { CameraFilePicker } from "@/components/CameraFilePicker";
 
 import {
@@ -112,6 +113,7 @@ function PinLogin({ onLogin }: { onLogin: (s: WorkerSession) => void }) {
   return (
     <div className="min-h-dvh bg-muted/40 flex flex-col px-6 pt-16 pb-10">
       <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
+        <SignInSwitch active="worker" />
         <div className="text-center mb-12">
           <div
             className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full mb-5 shadow-sm"
@@ -160,16 +162,6 @@ function PinLogin({ onLogin }: { onLogin: (s: WorkerSession) => void }) {
               Continue
             </Button>
 
-            <div className="text-center pt-2">
-              <a
-                href="/admin"
-                className="inline-flex items-center gap-1 rounded-full px-4 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground active:bg-secondary active:text-secondary-foreground active:scale-[0.98]"
-              >
-                Admin sign in
-                <ChevronRight className="h-4 w-4" />
-              </a>
-
-            </div>
           </div>
         ) : (
           <form

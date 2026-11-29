@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SignInSwitch } from "@/components/SignInSwitch";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -272,6 +273,7 @@ function AdminLogin({ onLogin }: { onLogin: (t: string) => void }) {
   return (
     <div className="min-h-dvh bg-muted/40 flex flex-col px-6 pt-16 pb-10">
       <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
+        <SignInSwitch active="admin" />
         <div className="text-center mb-12">
           <div
             className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full mb-5 shadow-sm"
@@ -312,15 +314,6 @@ function AdminLogin({ onLogin }: { onLogin: (t: string) => void }) {
           >
             {m.isPending ? "Signing in…" : "Sign In"}
           </Button>
-          <div className="text-center pt-2">
-            <a
-              href="/"
-              className="inline-flex items-center gap-1 text-[15px] font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Back to worker app
-            </a>
-          </div>
         </form>
       </div>
     </div>
