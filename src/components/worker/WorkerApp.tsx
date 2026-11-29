@@ -19,7 +19,7 @@ import {
   Wifi, WifiOff, LogOut, Briefcase, Clock, Receipt, X, FileText, Trash2, Paperclip, Banknote,
   MapPin, MapPinOff, CloudOff, RefreshCw, AlertCircle, Loader2, ChevronLeft, ChevronRight, Shuffle,
 } from "lucide-react";
-import { SignInSwitch } from "@/components/SignInSwitch";
+import { PasswordSignIn } from "@/components/PasswordSignIn";
 import { CameraFilePicker } from "@/components/CameraFilePicker";
 
 import {
@@ -27,7 +27,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { listWorkersPublic, workerLogin } from "@/lib/auth.functions";
+import { workerLoginByPin } from "@/lib/auth.functions";
 import { getWorkerState, clockIn, clockOut, workerSetEntryReason, workerListActiveClientSites, workerSetPlannedJob, workerSwitchSite } from "@/lib/entries.functions";
 import {
   workerSubmitReimbursement, workerUploadReceipt,
@@ -93,119 +93,26 @@ export function WorkerApp() {
 }
 
 function PinLogin({ onLogin }: { onLogin: (s: WorkerSession) => void }) {
-  const list = useServerFn(listWorkersPublic);
-  const login = useServerFn(workerLogin);
-  const { data: workers, isLoading } = useQuery({ queryKey: ["workers-pub"], queryFn: () => list() });
-  const [workerId, setWorkerId] = useState<string | null>(null);
+  const login = useServerFn(workerLoginByPin);
   const [pin, setPin] = useState("");
-
   const m = useMutation({
-    mutationFn: () => login({ data: { workerId: workerId!, pin } }),
+    mutationFn: () => login({ data: { pin } }),
     onSuccess: (r) => {
-      if (!r.ok || !r.token || !r.worker) { toast.error(r.error ?? "Invalid PIN"); setPin(""); return; }
+      if (!r.ok || !r.token || !r.worker) { toast.error(r.error ?? "Invalid password"); setPin(""); return; }
       onLogin({ token: r.token, id: r.worker.id, name: r.worker.name });
     },
-    onError: () => { toast.error("Invalid PIN"); setPin(""); },
+    onError: () => { toast.error("Invalid password"); setPin(""); },
   });
-
-  const selectedName = workers?.find((w) => w.id === workerId)?.name;
-
   return (
-    <div className="min-h-dvh bg-muted/40 flex flex-col px-6 pt-16 pb-10">
-      <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
-        <SignInSwitch active="worker" />
-        <div className="text-center mb-12">
-          <div
-            className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full mb-5 shadow-sm"
-            style={{ background: "var(--gradient-primary)" }}
-          >
-            <Clock className="h-8 w-8 text-primary-foreground" strokeWidth={2.5} />
-          </div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-foreground">Clockwise</h1>
-          <p className="text-[15px] text-muted-foreground mt-1.5">Clock in for today's work.</p>
-        </div>
-
-        {!workerId ? (
-          <div className="space-y-8">
-            <div className="space-y-2">
-              <Label className="text-xs font-medium uppercase tracking-wider text-muted-foreground px-1">
-                Your name
-              </Label>
-              {isLoading ? (
-                <div className="h-[60px] rounded-2xl bg-background border border-border/60 flex items-center px-4 text-sm text-muted-foreground">
-                  Loading…
-                </div>
-              ) : workers && workers.length > 0 ? (
-                <Select onValueChange={(val) => setWorkerId(val)}>
-                  <SelectTrigger className="w-full h-[60px] rounded-2xl bg-background border border-border/60 px-4 text-base shadow-none data-[placeholder]:text-muted-foreground focus:ring-2 focus:ring-primary/30">
-                    <SelectValue placeholder="Select your name" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {workers.map((w) => (
-                      <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <p className="p-6 text-sm text-muted-foreground text-center rounded-2xl bg-background border border-border/60">
-                  No workers yet. Ask your admin to add you.
-                </p>
-              )}
-            </div>
-
-            <Button
-              type="button"
-              disabled
-              style={{ background: "var(--gradient-primary)" }}
-              className="w-full h-[60px] rounded-2xl text-base font-semibold text-primary-foreground shadow-sm transition-all active:scale-[0.98] active:brightness-105 hover:brightness-110 hover:shadow-md"
-            >
-              Continue
-            </Button>
-
-          </div>
-        ) : (
-          <form
-            onSubmit={(e) => { e.preventDefault(); if (pin.length >= 4) m.mutate(); }}
-            className="space-y-8"
-          >
-            <div className="space-y-2">
-              <Label className="text-xs font-medium uppercase tracking-wider text-muted-foreground px-1">
-                {selectedName ? `PIN for ${selectedName}` : "PIN"}
-              </Label>
-              <Input
-                id="pin" type="password" inputMode="numeric" autoComplete="off"
-                autoFocus maxLength={12}
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-                className="h-[60px] rounded-2xl bg-background border border-border/60 px-4 text-center text-2xl tracking-[0.5em] shadow-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary/40"
-                placeholder="••••"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              style={{ background: "var(--gradient-primary)" }}
-              className="w-full h-[60px] rounded-2xl text-base font-semibold text-primary-foreground shadow-sm transition-all active:scale-[0.98] hover:brightness-110 hover:shadow-md"
-              disabled={pin.length < 4 || m.isPending}
-            >
-              {m.isPending ? "Signing in…" : "Continue"}
-            </Button>
-
-            <div className="text-center pt-2 space-y-4">
-              <button
-                type="button"
-                onClick={() => { setWorkerId(null); setPin(""); }}
-                className="inline-flex items-center gap-1 rounded-full px-4 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground active:bg-secondary active:text-secondary-foreground active:scale-[0.98]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Choose a different name
-              </button>
-            </div>
-
-          </form>
-        )}
-      </div>
-    </div>
+    <PasswordSignIn
+      side="worker"
+      subtitle="Clock in for today's work."
+      value={pin}
+      onChange={setPin}
+      onSubmit={() => pin.length >= 4 && m.mutate()}
+      pending={m.isPending}
+      numeric
+    />
   );
 }
 

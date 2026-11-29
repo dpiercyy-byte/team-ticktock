@@ -3,3 +3,4 @@
 - Keep the schedule table's horizontal scroll area inside its rounded card wrapper so the card's overflow clipping cannot disable mobile scrolling.
 - Park Ledger at its parent route with a redirect to `/admin` and omit its admin navigation link; preserve child routes, shared services, and data for future reuse.
 - Default `Button` variant uses the light blue `.cw-btn` style (styles.css), not solid primary; selected tabs/buttons use foreground (black) text so the app reads as one light-blue theme.
+- Workers sign in with their PIN alone (`workerLoginByPin`), so PINs must be unique; create/reset reject a PIN another worker uses, and login refuses ambiguous matches.

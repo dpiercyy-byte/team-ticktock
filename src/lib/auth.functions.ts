@@ -22,6 +22,24 @@ export const workerLogin = createServerFn({ method: "POST" })
     return { ok: true as const, token, worker: { id: w.id, name: w.name } };
   });
 
+export const workerLoginByPin = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ pin: z.string().regex(/^\d{4,12}$/) }).parse(d))
+  .handler(async ({ data }) => {
+    const { data: rows, error } = await supabaseAdmin.from("workers").select("id, name, pin_hash");
+    if (error) throw error;
+    const matches: { id: string; name: string }[] = [];
+    for (const w of rows ?? []) {
+      if (w.pin_hash && (await verifyHash(data.pin, w.pin_hash))) matches.push({ id: w.id, name: w.name });
+    }
+    if (matches.length === 0) return { ok: false as const, error: "Invalid password" };
+    if (matches.length > 1) {
+      return { ok: false as const, error: "That PIN matches more than one worker, ask your admin to change it" };
+    }
+    const w = matches[0];
+    const token = signToken({ kind: "worker", wid: w.id }, WORKER_TTL);
+    return { ok: true as const, token, worker: { id: w.id, name: w.name } };
+  });
+
 export const adminLogin = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ password: z.string().min(1).max(200) }).parse(d))
   .handler(async ({ data }) => {

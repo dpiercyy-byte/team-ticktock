@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabaseAdmin, hashPassword } from "./db.server";
+import { supabaseAdmin, hashPassword, verifyHash } from "./db.server";
 import { requireAdmin } from "./auth.server";
 
 const adminInput = z.object({ token: z.string() });
@@ -16,6 +16,15 @@ export const listWorkersAdmin = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ...refreshed, workers: rows ?? [] };
   });
+
+async function pinInUse(pin: string, exceptId?: string) {
+  const { data: rows, error } = await supabaseAdmin.from("workers").select("id, pin_hash");
+  if (error) throw error;
+  for (const w of rows ?? []) {
+    if (w.id !== exceptId && w.pin_hash && (await verifyHash(pin, w.pin_hash))) return true;
+  }
+  return false;
+}
 
 export const createWorker = createServerFn({ method: "POST" })
   .inputValidator((d) => adminInput.extend({
@@ -33,6 +42,7 @@ export const createWorker = createServerFn({ method: "POST" })
     const { data: existing } = await supabaseAdmin
       .from("workers").select("id").ilike("name", data.name).maybeSingle();
     if (existing) throw new Response("Name already exists", { status: 400 });
+    if (await pinInUse(data.pin)) throw new Response("That PIN is already used by another worker", { status: 400 });
     const pin_hash = await hashPassword(data.pin);
     const { error } = await supabaseAdmin.from("workers").insert({
       name: data.name, pin_hash, hourly_rate: data.hourlyRate,
@@ -111,6 +121,7 @@ export const resetWorkerPin = createServerFn({ method: "POST" })
   }).parse(d))
   .handler(async ({ data }) => {
     const refreshed = requireAdmin(data.token);
+    if (await pinInUse(data.newPin, data.workerId)) throw new Response("That PIN is already used by another worker", { status: 400 });
     const pin_hash = await hashPassword(data.newPin);
     const { error } = await supabaseAdmin.from("workers")
       .update({ pin_hash }).eq("id", data.workerId);

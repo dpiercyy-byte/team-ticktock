@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SignInSwitch } from "@/components/SignInSwitch";
+import { PasswordSignIn } from "@/components/PasswordSignIn";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -271,52 +271,14 @@ function AdminLogin({ onLogin }: { onLogin: (t: string) => void }) {
     },
   });
   return (
-    <div className="min-h-dvh bg-muted/40 flex flex-col px-6 pt-16 pb-10">
-      <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
-        <SignInSwitch active="admin" />
-        <div className="text-center mb-12">
-          <div
-            className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full mb-5 shadow-sm"
-            style={{ background: "var(--gradient-primary)" }}
-          >
-            <Clock className="h-8 w-8 text-primary-foreground" strokeWidth={2.5} />
-          </div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-foreground">Clockwise</h1>
-          <p className="text-[15px] text-muted-foreground mt-1.5">Access management portal.</p>
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            m.mutate();
-          }}
-          className="space-y-8"
-        >
-          <div className="space-y-2">
-            <Label htmlFor="pw" className="text-xs font-medium uppercase tracking-wider text-muted-foreground px-1">
-              Password
-            </Label>
-            <Input
-              id="pw"
-              type="password"
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-              autoFocus
-              placeholder="Enter admin password"
-              className="h-[60px] rounded-2xl bg-background border border-border/60 px-4 text-base shadow-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary/40"
-            />
-          </div>
-          <Button
-            type="submit"
-            style={{ background: "var(--gradient-primary)", color: "var(--primary-foreground)" }}
-            className="w-full h-[60px] rounded-2xl text-base font-semibold shadow-sm transition-transform active:scale-[0.98] hover:opacity-95"
-            disabled={m.isPending || !pw}
-          >
-            {m.isPending ? "Signing in…" : "Sign In"}
-          </Button>
-        </form>
-      </div>
-    </div>
+    <PasswordSignIn
+      side="admin"
+      subtitle="Access management portal."
+      value={pw}
+      onChange={setPw}
+      onSubmit={() => pw && m.mutate()}
+      pending={m.isPending}
+    />
   );
 }
 
