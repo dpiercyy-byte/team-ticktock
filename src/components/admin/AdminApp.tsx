@@ -791,7 +791,7 @@ function EntriesTab({
               })()}
               {statusStyles && (
                 <span
-                  className={`inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-full ${statusStyles.pill}`}
+                  className={`inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-lg border border-current/20 ${statusStyles.pill}`}
                 >
                   ● {statusStyles.label}
                   {weekStatus === "paid" && weekRow?.paidAt
@@ -2391,7 +2391,7 @@ function PayoutsTab({
                         <p className="font-bold text-lg truncate">{s.name}</p>
                         {isPaid ? (
                           <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                            <span className="inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-full bg-[color-mix(in_oklab,var(--success)_18%,transparent)] text-[var(--success)]">
+                            <span className="inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-lg border border-current/20 bg-[color-mix(in_oklab,var(--success)_18%,transparent)] text-[var(--success)]">
                               ● Paid ·{" "}
                               {new Date(s.paidAt).toLocaleDateString(undefined, {
                                 month: "short",
@@ -2400,7 +2400,7 @@ function PayoutsTab({
                             </span>
                             {s.tipAmount != null && Math.abs(s.tipAmount) >= 0.005 && (
                               <span
-                                className={`inline-flex items-center text-sm px-2.5 py-1 rounded-full ${
+                                className={`inline-flex items-center text-sm px-2.5 py-1 rounded-lg border border-current/20 ${
                                   s.tipAmount > 0
                                     ? "bg-[color-mix(in_oklab,var(--success)_15%,transparent)] text-[var(--success)]"
                                     : "bg-[color-mix(in_oklab,var(--destructive)_15%,transparent)] text-[var(--destructive)]"
@@ -2413,7 +2413,7 @@ function PayoutsTab({
                             )}
                           </div>
                         ) : s.total > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-sm mt-0.5 px-2.5 py-1 rounded-full bg-[color-mix(in_oklab,var(--warning)_22%,transparent)] text-[var(--warning-foreground)]">
+                          <span className="inline-flex items-center gap-1 text-sm mt-0.5 px-2.5 py-1 rounded-lg border border-current/20 bg-[color-mix(in_oklab,var(--warning)_22%,transparent)] text-[var(--warning-foreground)]">
                             ● Unpaid
                           </span>
                         ) : null}
@@ -3303,7 +3303,7 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
                   {/* Row 3: dedicated priority strip — source + job site, always rendered */}
                   <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border/60">
                     <span
-                      className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
+                      className={`text-[10px] font-medium px-2 py-0.5 rounded-lg border border-current/20 ${
                         i.isAdminReceipt
                           ? "bg-purple-500/15 text-purple-700 dark:text-purple-400"
                           : "bg-sky-500/15 text-sky-700 dark:text-sky-400"
@@ -4434,7 +4434,7 @@ function PendingPayoutsView({
             const tipChip =
               row.status === "paid" && tip != null && Math.abs(tip) >= 0.005 ? (
                 <span
-                  className={`inline-flex items-center text-sm px-2.5 py-1 rounded-full ${
+                  className={`inline-flex items-center text-sm px-2.5 py-1 rounded-lg border border-current/20 ${
                     tip > 0
                       ? "bg-[color-mix(in_oklab,var(--success)_15%,transparent)] text-[var(--success)]"
                       : "bg-[color-mix(in_oklab,var(--destructive)_15%,transparent)] text-[var(--destructive)]"
@@ -4462,7 +4462,7 @@ function PendingPayoutsView({
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-semibold truncate">{row.workerName}</p>
                       <span
-                        className={`inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-full ${s.pillBg} ${s.pillText}`}
+                        className={`inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-lg border border-current/20 ${s.pillBg} ${s.pillText}`}
                       >
                         <span className={`h-2 w-2 rounded-full ${s.dotBg}`} />
                         {row.status === "overdue"
