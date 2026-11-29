@@ -1,35 +1,37 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { checkScreen, freezeClock, mockServerFns, seedAdminSession, settle } from "./mock";
 import { LEDGER_JOBS } from "./fixtures";
 
 const NAV = "nav.l-nav, .l-nav";
 
-test.describe("Ledger (reference style)", () => {
+test.describe("Ledger (parked)", () => {
   test.beforeEach(async ({ page }) => {
     await freezeClock(page);
     await mockServerFns(page);
     await seedAdminSession(page);
   });
 
-  test("home redirects to jobs", async ({ page }) => {
-    await page.goto("/ledger");
-    await page.waitForURL(/\/ledger\/jobs$/);
-  });
+  for (const path of ["/ledger", "/ledger/jobs", "/ledger/leads", "/ledger/calendar", "/ledger/jobs/parked-job"]) {
+    test(`${path} redirects to admin`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/admin$/);
+    });
+  }
 
 
-  test("jobs list", async ({ page }) => {
+  test.skip("jobs list", async ({ page }) => {
     await page.goto("/ledger/jobs");
     await checkScreen(page, { name: "ledger-jobs", scope: ".ledger-scope", nav: NAV });
   });
 
-  test("job detail", async ({ page }) => {
+  test.skip("job detail", async ({ page }) => {
     await page.goto(`/ledger/jobs/${LEDGER_JOBS[0].id}`);
     // The activation panel loads asynchronously; wait for it so the shot is stable.
     await page.getByRole("button", { name: /^activate job$/i }).waitFor();
     await checkScreen(page, { name: "ledger-job-detail", scope: ".ledger-scope" });
   });
 
-  test("new job wizard - step 1", async ({ page }) => {
+  test.skip("new job wizard - step 1", async ({ page }) => {
     await page.goto("/ledger/jobs/new");
     await settle(page);
     await checkScreen(page, { name: "ledger-job-wizard-1", scope: ".ledger-scope" });
