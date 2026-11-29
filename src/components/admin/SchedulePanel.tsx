@@ -178,7 +178,7 @@ export function SchedulePanel({ token, updateToken }: { token: string; updateTok
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="ghost" className="cw-day-head rounded-2xl border border-border/80 text-foreground hover:opacity-90" onClick={() => setDraft({ workerIds: [], subIds: [], dates: [], jobSiteId: lastSite, arrival: "07:00", note: "" })}>
+        <Button size="sm" variant="solid" className="rounded-2xl" onClick={() => setDraft({ workerIds: [], subIds: [], dates: [], jobSiteId: lastSite, arrival: "07:00", note: "" })}>
           <Users className="mr-1 h-4 w-4" /> Assign crew
         </Button>
         <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
@@ -247,7 +247,7 @@ export function SchedulePanel({ token, updateToken }: { token: string; updateTok
         </div>
       </div>
       <div className="flex justify-center">
-        <Button variant="ghost" className="cw-day-head rounded-2xl border border-border/80 text-foreground hover:opacity-90 w-1/2" onClick={() => setSubDraft({ name: "", trade: "", phone: "" })}>
+        <Button variant="solid" className="rounded-2xl w-1/2" onClick={() => setSubDraft({ name: "", trade: "", phone: "" })}>
           <Plus className="mr-1 h-4 w-4" /> Add sub trade
         </Button>
       </div>

@@ -906,6 +906,6 @@
   .c-underline-tab:hover { background-color: color-mix(in oklab, var(--primary) 6%, transparent); }
 }
 .c-underline-tab[data-state="active"] {
-  background-color: color-mix(in oklab, var(--primary) 10%, transparent);
-  color: var(--foreground);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
 }

@@ -814,7 +814,7 @@ function EntriesTab({
           </Button>
           <Popover open={calOpen} onOpenChange={setCalOpen}>
             <PopoverTrigger asChild>
-              <Button variant="default" size="icon" className="shrink-0">
+              <Button variant="solid" size="icon" className="shrink-0">
                 <CalendarIcon className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
@@ -2486,7 +2486,7 @@ function PayoutsTab({
                     {s.total > 0 || isPaid ? (
                       <Button
                         size="sm"
-                        variant={isPaid ? "outline" : "default"}
+                        variant={isPaid ? "outline" : "solid"}
                         onClick={() => togglePaid(s.workerId, isPaid)}
                       >
                         {isPaid ? "Mark unpaid" : "Mark paid"}
@@ -3196,7 +3196,7 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
             type="button"
             onClick={() => setAdminAddOpen(true)}
             aria-label="Add receipts"
-            className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-primary/10 text-primary text-[13px] font-semibold hover:bg-primary/15 transition-colors"
+            className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-primary text-primary-foreground text-[13px] font-semibold hover:bg-primary/90 transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
             Add
@@ -4491,7 +4491,7 @@ function PendingPayoutsView({
                   </div>
                   <Button
                     size="sm"
-                    variant={row.status === "paid" ? "outline" : "default"}
+                    variant={row.status === "paid" ? "outline" : "solid"}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (row.status === "paid") {
@@ -4690,7 +4690,7 @@ function LifetimePayoutView({
           <p className="text-sm text-muted-foreground">All-time totals across every worker</p>
           <p className="text-2xl font-bold tabular-nums">{fmtMoney(grandTotal)}</p>
         </div>
-        <Button onClick={downloadCsv} disabled={!pq.data?.length}>
+        <Button variant="solid" onClick={downloadCsv} disabled={!pq.data?.length}>
           <Download className="h-4 w-4 mr-2" />
           Lifetime CSV
         </Button>
