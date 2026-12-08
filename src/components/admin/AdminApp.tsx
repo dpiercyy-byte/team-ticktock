@@ -2391,9 +2391,9 @@ function PayoutsTab({
                       <div className="min-w-0">
                         <p className="font-bold text-lg truncate">{s.name}</p>
                         {isPaid ? (
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                            <span className="inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-lg border border-current/20 bg-[color-mix(in_oklab,var(--success)_18%,transparent)] text-[var(--success)]">
-                              ● Paid ·{" "}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <span className="inline-flex items-center border-l-2 border-current pl-2 text-[11px] leading-4 text-success">
+                              Paid ·{" "}
                               {new Date(s.paidAt).toLocaleDateString(undefined, {
                                 month: "short",
                                 day: "numeric",
@@ -2401,10 +2401,10 @@ function PayoutsTab({
                             </span>
                             {s.tipAmount != null && Math.abs(s.tipAmount) >= 0.005 && (
                               <span
-                                className={`inline-flex items-center text-sm px-2.5 py-1 rounded-lg border border-current/20 ${
+                                className={`inline-flex items-center border-l-2 border-current pl-2 text-[11px] leading-4 ${
                                   s.tipAmount > 0
-                                    ? "bg-[color-mix(in_oklab,var(--success)_15%,transparent)] text-[var(--success)]"
-                                    : "bg-[color-mix(in_oklab,var(--destructive)_15%,transparent)] text-[var(--destructive)]"
+                                    ? "text-success"
+                                    : "text-destructive"
                                 }`}
                               >
                                 {s.tipAmount > 0
@@ -2414,8 +2414,8 @@ function PayoutsTab({
                             )}
                           </div>
                         ) : s.total > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-sm mt-0.5 px-2.5 py-1 rounded-lg border border-current/20 bg-[color-mix(in_oklab,var(--warning)_22%,transparent)] text-[var(--warning-foreground)]">
-                            ● Unpaid
+                          <span className="inline-flex items-center mt-0.5 border-l-2 border-current pl-2 text-[11px] leading-4 text-warning">
+                            Unpaid
                           </span>
                         ) : null}
                       </div>
