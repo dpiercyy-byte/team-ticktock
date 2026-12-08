@@ -909,3 +909,23 @@
   background-color: var(--primary);
   color: var(--primary-foreground);
 }
+
+/* Bulk receipt tagging: each receipt eases in, and the tapped job row
+   gives a small pulse so the choice registers before moving on. */
+@keyframes cw-receipt-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes cw-receipt-pick {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+.cw-receipt-step { animation: cw-receipt-in 220ms ease-out; }
+.cw-receipt-picked {
+  animation: cw-receipt-pick 320ms ease-out;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cw-receipt-step, .cw-receipt-picked { animation: none; }
+}

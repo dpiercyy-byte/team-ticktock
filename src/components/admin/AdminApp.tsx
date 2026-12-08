@@ -92,6 +92,7 @@ import {
   SlidersHorizontal,
   Split,
   MoreHorizontal,
+  Check,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -3817,10 +3818,21 @@ function AdminAddReceiptsDialog({
   const tokenRef = useRef(token);
   const weekStartRef = useRef(currentWeekStartISOClient());
   const inFlightRef = useRef(0);
+  // Which job row was just tapped ("__none" = No job site); drives the
+  // brief "Assigned" confirmation before the next receipt slides in.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(false);
+  const pickTimerRef = useRef<number | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     tokenRef.current = token;
   }, [token]);
+
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+    setZoom(false);
+  }, [idx, phase]);
 
   const sitesQ = useQuery({
     queryKey: ["admin-jobsites-for-receipts"],
@@ -3842,6 +3854,10 @@ function AdminAddReceiptsDialog({
     setDragOver(false);
     inFlightRef.current = 0;
     weekStartRef.current = currentWeekStartISOClient();
+    if (pickTimerRef.current !== null) window.clearTimeout(pickTimerRef.current);
+    pickTimerRef.current = null;
+    setPicked(null);
+    setZoom(false);
   };
 
   useEffect(() => {
@@ -3966,18 +3982,35 @@ function AdminAddReceiptsDialog({
     void runUploads();
   };
 
+  const goNext = (from: number) => {
+    if (from + 1 < itemsRef.current.length) setIdx(from + 1);
+    else {
+      setPhase("summary");
+      onDone();
+    }
+  };
+
   const answer = (jobSiteId: string | null) => {
-    const it = itemsRef.current[idx];
-    if (!it) return;
+    if (picked !== null) return;
+    const i = idx;
+    const it = itemsRef.current[i];
+    if (!it || it.committed) return;
     it.answered = true;
     it.jobSiteId = jobSiteId;
     it.materialType = materialType;
     sync();
-    void commit(idx);
-    advance();
+    void commit(i);
+    // Hold on the tapped row for a moment so the choice is visible.
+    setPicked(jobSiteId ?? "__none");
+    pickTimerRef.current = window.setTimeout(() => {
+      pickTimerRef.current = null;
+      setPicked(null);
+      goNext(i);
+    }, 550);
   };
 
   const advance = () => {
+    if (picked !== null) return;
     const it = itemsRef.current[idx];
     if (it && !it.answered) {
       it.answered = true;
@@ -3986,13 +4019,8 @@ function AdminAddReceiptsDialog({
       sync();
       void commit(idx);
     }
-    if (idx + 1 < itemsRef.current.length) setIdx(idx + 1);
-    else {
-      setPhase("summary");
-      onDone();
-    }
+    goNext(idx);
   };
-
 
   const finish = () => {
     onDone();
@@ -4017,12 +4045,16 @@ function AdminAddReceiptsDialog({
       open={open}
       onOpenChange={(o) => {
         if (o) return;
+        if (zoom) {
+          setZoom(false);
+          return;
+        }
         if (phase === "assign" && uploading) return;
         onClose();
       }}
     >
       <DialogContent
-        className="max-w-lg flex flex-col max-h-[90vh] p-0 gap-0"
+        className="max-w-lg flex flex-col max-h-[94dvh] p-0 gap-0 overflow-hidden rounded-2xl"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader className="px-6 pt-6 pb-2 shrink-0">
@@ -4117,98 +4149,189 @@ function AdminAddReceiptsDialog({
 
         {phase === "assign" && current && (
           <>
-            <div className="px-6 shrink-0">
-              <div className="h-1 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full bg-primary transition-all"
-                  style={{ width: `${((idx + 1) / Math.max(1, items.length)) * 100}%` }}
-                />
+            <div className="px-6 pb-2 shrink-0">
+              <div className="flex flex-wrap gap-1.5" aria-label="Receipts in this batch">
+                {items.map((it, i) => {
+                  const here = i === idx;
+                  const failed = it.status === "error";
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      disabled={picked !== null}
+                      onClick={() => setIdx(i)}
+                      aria-label={`Receipt ${i + 1}${it.answered ? ", done" : ""}`}
+                      aria-current={here ? "step" : undefined}
+                      className={`inline-flex h-7 min-w-7 items-center justify-center gap-0.5 rounded-lg border px-1.5 text-xs font-medium transition-colors ${
+                        failed
+                          ? "border-destructive/50 bg-destructive/10 text-destructive"
+                          : here
+                            ? "border-primary bg-primary/15 text-foreground"
+                            : it.answered
+                              ? "border-primary/30 bg-primary/5 text-foreground"
+                              : "border-border/70 bg-background text-muted-foreground"
+                      }`}
+                    >
+                      {it.answered && !failed && <Check className="h-3 w-3" />}
+                      {i + 1}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <div className="space-y-3 px-6 py-3 overflow-y-auto flex-1">
-              <div className="rounded-md border bg-muted/30 overflow-hidden h-44 grid place-items-center">
+            <div ref={bodyRef} className="px-6 py-3 overflow-y-auto flex-1">
+              <div key={idx} className="cw-receipt-step space-y-3">
                 {current.previewUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => setZoom(true)}
+                    aria-label="Enlarge receipt"
+                    className="cw-day-card relative block w-full h-[52dvh] sm:h-[440px] bg-muted/30"
+                  >
+                    <img
+                      src={current.previewUrl}
+                      alt={current.file.name}
+                      className="h-full w-full object-contain"
+                    />
+                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg border border-border/70 bg-background/90 px-2 py-1 text-[11px] font-medium text-foreground">
+                      <Search className="h-3 w-3" />
+                      Tap to enlarge
+                    </span>
+                  </button>
+                ) : (
+                  <div className="cw-day-card grid h-32 place-items-center bg-muted/30">
+                    <div className="text-center text-xs text-muted-foreground px-4">
+                      <Paperclip className="h-5 w-5 mx-auto mb-1" />
+                      {current.file.name}
+                    </div>
+                  </div>
+                )}
+                <p className="text-[11px] text-center text-muted-foreground">
+                  {current.status === "error"
+                    ? `Upload failed: ${(current.error || "").slice(0, 80)}`
+                    : current.status === "uploaded"
+                      ? "Uploaded"
+                      : "Uploading…"}
+                </p>
+
+                {current.committed ? (
+                  <div className="cw-day-card flex items-center gap-2 px-3 py-3 text-sm">
+                    <Check className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0">
+                      Saved to{" "}
+                      <span className="font-medium">
+                        {clientJobs.find((s: any) => s.id === current.jobSiteId)?.label ??
+                          "No job site"}
+                      </span>
+                      . To change it, edit this receipt in Receipts.
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setMaterialType("regular")}
+                        className={`h-10 rounded-xl border text-sm font-medium transition ${
+                          materialType === "regular"
+                            ? "border-primary bg-primary/10 text-foreground"
+                            : "border-border/80 bg-background text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        Regular
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMaterialType("client_billable")}
+                        className={`h-10 rounded-xl border text-sm font-medium transition ${
+                          materialType === "client_billable"
+                            ? "border-emerald-600 bg-emerald-600 text-white"
+                            : "border-border/80 bg-background text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        Client-billable
+                      </button>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      {[
+                        { id: "__none", label: "No job site" },
+                        ...clientJobs.map((s: any) => ({ id: s.id as string, label: s.label as string })),
+                      ].map((row) => {
+                        const isNone = row.id === "__none";
+                        const justPicked = picked === row.id;
+                        const chosen =
+                          justPicked ||
+                          (picked === null &&
+                            current.answered &&
+                            (isNone ? !current.jobSiteId : current.jobSiteId === row.id));
+                        return (
+                          <button
+                            key={row.id}
+                            type="button"
+                            disabled={
+                              (isNone && materialType === "client_billable") ||
+                              (picked !== null && !justPicked)
+                            }
+                            onClick={() => answer(isNone ? null : row.id)}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left text-sm transition-colors disabled:opacity-40 disabled:pointer-events-none ${
+                              chosen
+                                ? "border-primary bg-primary/15 font-medium"
+                                : "border-border/80 hover:bg-muted"
+                            } ${justPicked ? "cw-receipt-picked" : ""}`}
+                          >
+                            <span className="min-w-0 truncate">{row.label}</span>
+                            {chosen && (
+                              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
+                                <Check className="h-4 w-4" />
+                                {justPicked ? "Assigned" : ""}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      {clientJobs.length === 0 && (
+                        <p className="text-[11px] text-muted-foreground">
+                          No active client jobs. Add one in Job Sites.
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+            <DialogFooter className="px-6 py-3 border-t shrink-0 bg-background flex-row justify-between sm:justify-between">
+              <Button
+                variant="outline"
+                onClick={() => setIdx((i) => Math.max(0, i - 1))}
+                disabled={idx === 0 || picked !== null}
+              >
+                Back
+              </Button>
+              <Button variant="ghost" onClick={advance} disabled={picked !== null}>
+                {current.answered ? "Next" : "Skip"}
+              </Button>
+            </DialogFooter>
+            {zoom && current.previewUrl && (
+              <div className="absolute inset-0 z-20 flex flex-col bg-background">
+                <div className="flex shrink-0 items-center justify-between border-b px-4 py-2">
+                  <span className="text-sm font-medium">
+                    Receipt {idx + 1} of {items.length}
+                  </span>
+                  <Button variant="outline" size="sm" onClick={() => setZoom(false)}>
+                    <X className="h-4 w-4" />
+                    Close
+                  </Button>
+                </div>
+                <div className="flex-1 overflow-auto overscroll-contain">
                   <img
                     src={current.previewUrl}
                     alt={current.file.name}
-                    className="h-full w-full object-contain"
+                    className="block h-auto w-full"
                   />
-                ) : (
-                  <div className="text-center text-xs text-muted-foreground px-4">
-                    <Paperclip className="h-5 w-5 mx-auto mb-1" />
-                    {current.file.name}
-                  </div>
-                )}
+                </div>
               </div>
-              <p className="text-[11px] text-center text-muted-foreground">
-                {current.status === "error"
-                  ? `Upload failed: ${(current.error || "").slice(0, 80)}`
-                  : current.status === "uploaded"
-                    ? "Uploaded"
-                    : "Uploading…"}
-              </p>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMaterialType("regular")}
-                  className={`h-9 rounded-md border text-sm font-medium transition ${
-                    materialType === "regular"
-                      ? "border-primary bg-primary/10 text-foreground"
-                      : "border-border bg-background text-foreground hover:bg-muted"
-                  }`}
-                >
-                  Regular
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMaterialType("client_billable")}
-                  className={`h-9 rounded-md border text-sm font-medium transition ${
-                    materialType === "client_billable"
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-border bg-background text-foreground hover:bg-muted"
-                  }`}
-                >
-                  Client-billable
-                </button>
-              </div>
-
-              <div className="space-y-1.5">
-                <button
-                  type="button"
-                  disabled={materialType === "client_billable"}
-                  onClick={() => answer(null)}
-                  className="w-full text-left rounded-md border px-3 py-2.5 text-sm hover:bg-muted disabled:opacity-40 disabled:pointer-events-none"
-                >
-                  No job site
-                </button>
-                {clientJobs.map((s: any) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => answer(s.id)}
-                    className={`w-full text-left rounded-md border px-3 py-2.5 text-sm hover:bg-muted ${
-                      current.jobSiteId === s.id ? "border-primary bg-primary/5" : ""
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-                {clientJobs.length === 0 && (
-                  <p className="text-[11px] text-muted-foreground">
-                    No active client jobs. Add one in Job Sites.
-                  </p>
-                )}
-              </div>
-            </div>
-            <DialogFooter className="px-6 py-4 border-t shrink-0 bg-background sm:justify-between">
-              <Button variant="outline" onClick={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0}>
-                Back
-              </Button>
-              <Button variant="ghost" onClick={advance}>
-                Skip
-              </Button>
-            </DialogFooter>
+            )}
           </>
         )}
 
