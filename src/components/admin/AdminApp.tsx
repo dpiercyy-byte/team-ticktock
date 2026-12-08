@@ -3304,23 +3304,23 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
                   {/* Row 3: dedicated priority strip — source + job site, always rendered */}
                   <div className="flex items-start gap-x-3 gap-y-2 flex-wrap pt-1 border-t border-border/60">
                     <span
-                      className={`min-w-0 max-w-full border-l-2 pl-2 text-[11px] leading-4 text-foreground break-words ${
+                      className={`min-w-0 max-w-full border-l-2 pl-2 text-[11px] leading-4 break-words ${
                         i.isAdminReceipt
-                          ? "border-chart-5"
-                          : "border-primary"
+                          ? "border-chart-5 text-chart-5"
+                          : "border-primary text-primary"
                       }`}
                     >
                       {i.isAdminReceipt ? "Admin" : i.workerName || "Worker"}
                     </span>
                     {i.parsedJobSiteLabel ? (
                       <span
-                        className="min-w-0 max-w-full border-l-2 border-primary pl-2 text-[11px] leading-4 text-foreground break-words"
+                        className="min-w-0 max-w-full border-l-2 border-primary pl-2 text-[11px] leading-4 text-primary break-words"
                       >
                         {i.parsedJobSiteLabel}
                       </span>
                     ) : (
                       <span
-                        className="border-l-2 border-warning border-dashed pl-2 text-[11px] leading-4 text-muted-foreground"
+                        className="border-l-2 border-warning border-dashed pl-2 text-[11px] leading-4 text-warning"
                       >
                         No job
                       </span>
@@ -3331,12 +3331,12 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
                   {(i.parsedCategory || isBillable) && (
                     <div className="flex items-start flex-wrap gap-x-3 gap-y-2">
                       {i.parsedCategory && (
-                        <span className="min-w-0 max-w-full border-l-2 border-muted-foreground/60 pl-2 text-[11px] leading-4 text-foreground break-words">
+                        <span className="min-w-0 max-w-full border-l-2 border-muted-foreground/60 pl-2 text-[11px] leading-4 text-muted-foreground/60 break-words">
                           {i.parsedCategory}
                         </span>
                       )}
                       {isBillable && (
-                        <span className="min-w-0 max-w-full border-l-2 border-success pl-2 text-[11px] leading-4 text-foreground break-words">
+                        <span className="min-w-0 max-w-full border-l-2 border-success pl-2 text-[11px] leading-4 text-success break-words">
                           Bill client{i.billableJobSiteLabel ? ` · ${i.billableJobSiteLabel}` : ""}
                         </span>
                       )}
