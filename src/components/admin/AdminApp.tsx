@@ -4466,26 +4466,20 @@ function PendingPayoutsView({
 
   const statusStyles: Record<
     string,
-    { dotBg: string; pillBg: string; pillText: string; border: string; tint: string }
+    { labelText: string; border: string; tint: string }
   > = {
     overdue: {
-      dotBg: "bg-[var(--destructive)]",
-      pillBg: "bg-[color-mix(in_oklab,var(--destructive)_18%,transparent)]",
-      pillText: "text-[var(--destructive)]",
+      labelText: "text-destructive",
       border: "border-l-[var(--destructive)]",
       tint: "bg-[color-mix(in_oklab,var(--destructive)_4%,transparent)]",
     },
     unpaid: {
-      dotBg: "bg-[var(--warning)]",
-      pillBg: "bg-[color-mix(in_oklab,var(--warning)_22%,transparent)]",
-      pillText: "text-[var(--warning-foreground)]",
+      labelText: "text-warning",
       border: "border-l-[var(--warning)]",
       tint: "bg-[color-mix(in_oklab,var(--warning)_4%,transparent)]",
     },
     paid: {
-      dotBg: "bg-[var(--success)]",
-      pillBg: "bg-[color-mix(in_oklab,var(--success)_18%,transparent)]",
-      pillText: "text-[var(--success)]",
+      labelText: "text-success",
       border: "border-l-[var(--success)]",
       tint: "bg-[color-mix(in_oklab,var(--success)_4%,transparent)]",
     },
@@ -4583,9 +4577,8 @@ function PendingPayoutsView({
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-semibold truncate">{row.workerName}</p>
                       <span
-                        className={`inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-lg border border-current/20 ${s.pillBg} ${s.pillText}`}
+                        className={`inline-flex items-center border-l-2 border-current pl-2 text-[11px] leading-4 ${s.labelText}`}
                       >
-                        <span className={`h-2 w-2 rounded-full ${s.dotBg}`} />
                         {row.status === "overdue"
                           ? "Overdue"
                           : row.status === "paid"
