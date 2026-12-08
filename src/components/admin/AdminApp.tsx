@@ -3302,45 +3302,43 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
                   </p>
 
                   {/* Row 3: dedicated priority strip — source + job site, always rendered */}
-                  <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border/60">
+                  <div className="flex items-start gap-x-3 gap-y-2 flex-wrap pt-1 border-t border-border/60">
                     <span
-                      className={`text-[10px] font-medium px-2 py-0.5 rounded-lg border border-current/20 ${
+                      className={`min-w-0 max-w-full border-l-2 pl-2 text-[11px] leading-4 text-foreground break-words ${
                         i.isAdminReceipt
-                          ? "bg-purple-500/15 text-purple-700 dark:text-purple-400"
-                          : "bg-sky-500/15 text-sky-700 dark:text-sky-400"
+                          ? "border-chart-5"
+                          : "border-primary"
                       }`}
                     >
                       {i.isAdminReceipt ? "Admin" : i.workerName || "Worker"}
                     </span>
                     {i.parsedJobSiteLabel ? (
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] font-normal max-w-[180px] truncate"
+                      <span
+                        className="min-w-0 max-w-full border-l-2 border-primary pl-2 text-[11px] leading-4 text-foreground break-words"
                       >
                         {i.parsedJobSiteLabel}
-                      </Badge>
+                      </span>
                     ) : (
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] font-normal text-muted-foreground border-dashed"
+                      <span
+                        className="border-l-2 border-warning border-dashed pl-2 text-[11px] leading-4 text-muted-foreground"
                       >
                         No job
-                      </Badge>
+                      </span>
                     )}
                   </div>
 
                   {/* Row 4: secondary tags + description, only if present */}
                   {(i.parsedCategory || isBillable) && (
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex items-start flex-wrap gap-x-3 gap-y-2">
                       {i.parsedCategory && (
-                        <Badge variant="secondary" className="text-[10px]">
+                        <span className="min-w-0 max-w-full border-l-2 border-muted-foreground/60 pl-2 text-[11px] leading-4 text-foreground break-words">
                           {i.parsedCategory}
-                        </Badge>
+                        </span>
                       )}
                       {isBillable && (
-                        <Badge className="text-[10px] bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15">
+                        <span className="min-w-0 max-w-full border-l-2 border-success pl-2 text-[11px] leading-4 text-foreground break-words">
                           Bill client{i.billableJobSiteLabel ? ` · ${i.billableJobSiteLabel}` : ""}
-                        </Badge>
+                        </span>
                       )}
                     </div>
                   )}
