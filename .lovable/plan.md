@@ -31,7 +31,7 @@ receipt cards...
 
 ## Icon
 
-"Pages with X" as shown in the mock-up, unless a different one is picked from the list.
+Use the selected "Pages with X" icon from the mock-up on the duplicate alert.
 
 ## Technical details
 
