@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "./db.server";
 import { requireAdmin, requireWorker } from "./auth.server";
 import { logAudit } from "./audit.server";
+import { canonicalReceiptPair } from "./receipt-duplicates";
 
 const adminBase = z.object({ token: z.string() });
 const workerBase = z.object({ token: z.string() });
@@ -87,6 +88,48 @@ export const listAllReceipts = createServerFn({ method: "POST" })
       billableJobSiteLabel: r.billable_site?.label ?? null,
     }));
     return { ...refreshed, items };
+  });
+
+export const listReceiptDuplicateDismissals = createServerFn({ method: "POST" })
+  .inputValidator((d) => adminBase.parse(d))
+  .handler(async ({ data }) => {
+    const refreshed = requireAdmin(data.token);
+    const { data: rows, error } = await supabaseAdmin
+      .from("receipt_duplicate_dismissals")
+      .select("receipt_a_id, receipt_b_id");
+    if (error) throw error;
+    return {
+      ...refreshed,
+      pairs: (rows ?? []).map((row) => canonicalReceiptPair(row.receipt_a_id, row.receipt_b_id)),
+    };
+  });
+
+export const dismissReceiptDuplicate = createServerFn({ method: "POST" })
+  .inputValidator((d) => adminBase.extend({
+    receiptId: z.string().uuid(),
+    otherReceiptId: z.string().uuid(),
+  }).parse(d))
+  .handler(async ({ data }) => {
+    const refreshed = requireAdmin(data.token);
+    const [receiptAId, receiptBId] = [data.receiptId, data.otherReceiptId].sort();
+    if (!receiptAId || !receiptBId || receiptAId === receiptBId) {
+      throw new Error("Choose two different receipts");
+    }
+    const { error } = await supabaseAdmin
+      .from("receipt_duplicate_dismissals")
+      .upsert(
+        { receipt_a_id: receiptAId, receipt_b_id: receiptBId },
+        { onConflict: "receipt_a_id,receipt_b_id", ignoreDuplicates: true },
+      );
+    if (error) throw error;
+    await logAudit({
+      actor: { kind: "admin" },
+      action: "receipt_duplicate_dismiss",
+      entityType: "reimbursement",
+      entityId: data.receiptId,
+      after: { other_receipt_id: data.otherReceiptId },
+    });
+    return { ...refreshed, pair: canonicalReceiptPair(receiptAId, receiptBId) };
   });
 
 

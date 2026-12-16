@@ -93,6 +93,7 @@ import {
   Split,
   MoreHorizontal,
   Check,
+  CopyX,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -137,6 +138,7 @@ import { QuickTimeEdit, TimeSelect, combineLocal, localYMD, presetLabel } from "
 
 import { getPublicSettings, updateSettings } from "@/lib/settings.functions";
 import { receiptDeletionFeedback } from "@/lib/receipt-sheet-deletion";
+import { canonicalReceiptPair, findDuplicateGroups } from "@/lib/receipt-duplicates";
 import {
   getProjectSummaryExportSettings,
   updateProjectSummaryExportSettings,
@@ -155,6 +157,8 @@ import {
   listAllReceipts,
   adminAddStandaloneReceipt,
   updateStandaloneReceipt,
+  listReceiptDuplicateDismissals,
+  dismissReceiptDuplicate,
 } from "@/lib/reimbursements.functions";
 import {
   weeklyPayout,
@@ -2899,6 +2903,8 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
   const parseAllFn = useServerFn(parseUnprocessed);
   const sitesFn = useServerFn(adminListJobSites);
   const deleteFn = useServerFn(deleteReimbursement);
+  const listDismissalsFn = useServerFn(listReceiptDuplicateDismissals);
+  const dismissDuplicateFn = useServerFn(dismissReceiptDuplicate);
   const qc = useQueryClient();
   const [workerId, setWorkerId] = useState<string>("all");
   const [weekStart, setWeekStart] = useState<string>("all");
@@ -2911,6 +2917,8 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adminAddOpen, setAdminAddOpen] = useState(false);
   const [confirmDel, setConfirmDel] = useState<any | null>(null);
+  const [reviewDuplicates, setReviewDuplicates] = useState(false);
+  const [dismissingPair, setDismissingPair] = useState<string | null>(null);
 
   const q = useQuery({
     queryKey: ["all-receipts"],
@@ -2935,8 +2943,27 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
       }),
   });
 
+  const dismissalsQ = useQuery({
+    queryKey: ["receipt-duplicate-dismissals"],
+    queryFn: () =>
+      listDismissalsFn({ data: { token } }).then((r) => {
+        updateToken(r.token);
+        return r.pairs;
+      }),
+  });
+
   const items = q.data ?? [];
   const sites = sitesQ.data ?? [];
+  const dismissedPairs = dismissalsQ.data;
+  const duplicateGroups = useMemo(
+    () => findDuplicateGroups(items, new Date(), 30, dismissedPairs ?? []),
+    [items, dismissedPairs],
+  );
+  const receiptById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const duplicateCount = duplicateGroups.reduce((sum, group) => sum + group.receiptIds.length, 0);
+  const firstDuplicate = duplicateGroups[0]
+    ? receiptById.get(duplicateGroups[0].receiptIds[0] ?? "")
+    : undefined;
   const workers = useMemo(() => {
     const m = new Map<string, string>();
     items.forEach((i) => {
@@ -3077,6 +3104,23 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function markNotDuplicate(receiptId: string, otherReceiptId: string) {
+    const pair = canonicalReceiptPair(receiptId, otherReceiptId);
+    setDismissingPair(pair);
+    try {
+      const r = await dismissDuplicateFn({ data: { token, receiptId, otherReceiptId } });
+      updateToken(r.token);
+      qc.setQueryData<string[]>(["receipt-duplicate-dismissals"], (old) =>
+        Array.from(new Set([...(old ?? []), r.pair])),
+      );
+      toast.success("Marked as not a duplicate");
+    } catch (e: any) {
+      toast.error(e?.message || "Could not save that choice");
+    } finally {
+      setDismissingPair(null);
+    }
   }
 
   const activeFilterCount =
@@ -3222,6 +3266,25 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
 
       </div>
 
+      {!dismissalsQ.isLoading && duplicateGroups.length > 0 && firstDuplicate && (
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3"
+        >
+          <CopyX className="h-6 w-6 shrink-0 text-warning" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-foreground">
+              {duplicateCount} possible duplicate{duplicateCount === 1 ? "" : "s"}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {firstDuplicate.parsedVendor || firstDuplicate.description} · {fmtMoney(firstDuplicate.parsedTotal ?? firstDuplicate.amount)} · {fmtDate(firstDuplicate.parsedDate || firstDuplicate.createdAt)}
+            </p>
+          </div>
+          <Button size="sm" className="shrink-0" onClick={() => setReviewDuplicates(true)}>
+            Review
+          </Button>
+        </div>
+      )}
 
       {q.isLoading ? (
         <Card>
@@ -3440,6 +3503,100 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
               </a>
             </DialogFooter>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={reviewDuplicates && duplicateGroups.length > 0}
+        onOpenChange={setReviewDuplicates}
+      >
+        <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Review possible duplicates</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            These receipts from the last 30 days have the same vendor and total, with matching or adjacent dates.
+          </p>
+          <div className="space-y-4">
+            {duplicateGroups.map((group, groupIndex) => {
+              const receipts = group.receiptIds.flatMap((id) => {
+                const receipt = receiptById.get(id);
+                return receipt ? [receipt] : [];
+              });
+              const primary = receipts[0];
+              if (!primary) return null;
+              return (
+                <section key={group.key} className="space-y-2">
+                  <h3 className="text-sm font-semibold">Possible duplicate set {groupIndex + 1}</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {receipts.map((receipt, receiptIndex) => {
+                      const pair = canonicalReceiptPair(primary.id, receipt.id);
+                      return (
+                        <div key={receipt.id} className="cw-day-card overflow-hidden">
+                          <div className="h-44 bg-muted flex items-center justify-center overflow-hidden">
+                            {receipt.receiptUrl ? (
+                              receipt.receiptMime === "application/pdf" ? (
+                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                  <Paperclip className="h-7 w-7" />
+                                  <span className="text-xs">PDF receipt</span>
+                                </div>
+                              ) : (
+                                <img
+                                  src={receipt.receiptUrl}
+                                  alt={receipt.parsedVendor || receipt.description}
+                                  className="h-full w-full object-contain"
+                                />
+                              )
+                            ) : (
+                              <FileText className="h-8 w-8 text-muted-foreground" />
+                            )}
+                          </div>
+                          <div className="p-3 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="min-w-0 font-medium text-sm break-words">
+                                {receipt.parsedVendor || receipt.description}
+                              </p>
+                              <p className="shrink-0 font-semibold text-sm tabular-nums">
+                                {fmtMoney(receipt.parsedTotal ?? receipt.amount)}
+                              </p>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {fmtDate(receipt.parsedDate || receipt.createdAt)} · {receipt.workerName || "Admin"}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {receipt.parsedJobSiteLabel || "No job site"}
+                            </p>
+                            <div className="flex flex-col gap-2 pt-1">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setConfirmDel(receipt)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                                Delete duplicate
+                              </Button>
+                              {receiptIndex > 0 && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={dismissingPair === pair}
+                                  onClick={() => markNotDuplicate(primary.id, receipt.id)}
+                                >
+                                  <Check className="h-3.5 w-3.5 mr-1.5" />
+                                  {dismissingPair === pair ? "Saving…" : "Not a duplicate — keep both"}
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
         </DialogContent>
       </Dialog>
 

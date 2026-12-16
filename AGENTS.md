@@ -6,3 +6,4 @@
 - Workers sign in with their PIN alone (`workerLoginByPin`), so PINs must be unique; create/reset reject a PIN another worker uses, and login refuses ambiguous matches.
 - Keep the sign-in screen's Worker/Admin switch, password field and Sign In button on the shared `.c-bubble` fill plus `--c-bubble-shadow` depth (styles.css) so all three read as one bubble family.
 - Receipt deletion uses receipt-sheet-deletion.server.ts and confirms Google Sheets cleanup only after an exact-ID read-back; return explicit skipped/failure outcomes so app deletion never implies unverified sheet removal.
+- Duplicate receipt matching lives in src/lib/receipt-duplicates.ts and uses saved fields only (no AI); the Receipts alert covers 30 days and persists dismissed pairs in receipt_duplicate_dismissals through token-checked admin functions.
