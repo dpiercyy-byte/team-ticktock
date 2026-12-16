@@ -248,10 +248,8 @@ export const deleteReimbursement = createServerFn({ method: "POST" })
     }
     const { error } = await supabaseAdmin.from("reimbursements").delete().eq("id", data.id);
     if (error) throw error;
-    try {
-      const { deleteSheetRowExternal } = await import("./receipts.functions");
-      await deleteSheetRowExternal(data.id);
-    } catch (e) { console.error("sheet row delete failed", e); }
+    const { deleteReceiptSheetRow } = await import("./receipt-sheet-deletion.server");
+    const sheetDeletion = await deleteReceiptSheetRow(data.id);
 
     await logAudit({
       actor: { kind: "admin" },
@@ -259,8 +257,9 @@ export const deleteReimbursement = createServerFn({ method: "POST" })
       entityType: "reimbursement",
       entityId: data.id,
       before: row ?? undefined,
+      after: { sheet_deletion_status: sheetDeletion.status },
     });
-    return refreshed;
+    return { ...refreshed, sheetDeletion };
   });
 
 export const uploadReceipt = createServerFn({ method: "POST" })

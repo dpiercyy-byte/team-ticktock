@@ -136,6 +136,7 @@ import { AllocationDialog } from "@/components/admin/AllocationDialog";
 import { QuickTimeEdit, TimeSelect, combineLocal, localYMD, presetLabel } from "@/components/admin/EntryQuickTools";
 
 import { getPublicSettings, updateSettings } from "@/lib/settings.functions";
+import { receiptDeletionFeedback } from "@/lib/receipt-sheet-deletion";
 import {
   getProjectSummaryExportSettings,
   updateProjectSummaryExportSettings,
@@ -2806,15 +2807,20 @@ function PayoutsTab({
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={async () => {
+                                  const notice = toast.loading("Removing receipt and checking Google Sheets…");
                                   try {
                                     const x = await reimbDel({ data: { token, id: r.id } });
                                     updateToken(x.token);
+                                    const feedback = receiptDeletionFeedback(x.sheetDeletion);
+                                    if (feedback.confirmed) toast.success(feedback.message, { id: notice });
+                                    else toast.warning(feedback.message, { id: notice, duration: 10000 });
                                     qc.invalidateQueries({
                                       queryKey: ["reimb", reimbFor!.id, week],
                                     });
                                     qc.invalidateQueries({ queryKey: ["payout", week] });
+                                    qc.invalidateQueries({ queryKey: ["all-receipts"] });
                                   } catch (e: any) {
-                                    toast.error(e?.message || "Failed");
+                                    toast.error(e?.message || "Failed", { id: notice });
                                   }
                                 }}
                               >
@@ -3470,7 +3476,8 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
               This permanently removes the receipt
               {confirmDel?.parsedVendor ? ` from ${confirmDel.parsedVendor}` : ""}
               {confirmDel ? ` (${fmtMoney(confirmDel.amount)})` : ""} and its uploaded file. This
-              cannot be undone.
+              cannot be undone. We’ll also check that its matching Google Sheets line is gone
+              and show you the result.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -3479,13 +3486,18 @@ function ReceiptsTab({ token, updateToken }: { token: string; updateToken: (t: s
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 if (!confirmDel) return;
+                const notice = toast.loading("Deleting receipt and checking Google Sheets…");
                 try {
                   const r = await deleteFn({ data: { token, id: confirmDel.id } });
                   updateToken(r.token);
-                  toast.success("Receipt deleted");
+                  const feedback = receiptDeletionFeedback(r.sheetDeletion);
+                  if (feedback.confirmed) toast.success(feedback.message, { id: notice });
+                  else toast.warning(feedback.message, { id: notice, duration: 10000 });
                   qc.invalidateQueries({ queryKey: ["all-receipts"] });
+                  qc.invalidateQueries({ queryKey: ["reimb"] });
+                  qc.invalidateQueries({ queryKey: ["payout"] });
                 } catch (e: any) {
-                  toast.error(e?.message || "Failed to delete");
+                  toast.error(e?.message || "Failed to delete", { id: notice });
                 } finally {
                   setConfirmDel(null);
                 }
