@@ -30,7 +30,7 @@ const MORE: Item[] = [
   { value: "settings", label: "Settings", icon: SettingsIcon },
 ];
 
-const INITIAL_GLOW: GlowPosition = { x: 0, y: 0, width: 54, height: 36, ready: false };
+const INITIAL_GLOW: GlowPosition = { x: 0, y: 0, width: 70, height: 52, ready: false };
 
 export function AdminBottomNav({
   value,
@@ -56,16 +56,14 @@ export function AdminBottomNav({
 
     const updateGlow = () => {
       const tab = tabRefs.current[activeKey];
-      const icon = tab?.querySelector<HTMLElement>(".c-nav-icon");
-      if (!tab || !icon) return;
+      if (!tab) return;
       const listBox = list.getBoundingClientRect();
-      const iconBox = icon.getBoundingClientRect();
-      const width = iconBox.width + 20;
+      const tabBox = tab.getBoundingClientRect();
       setGlow({
-        x: iconBox.left - listBox.left - 10,
-        y: iconBox.top - listBox.top,
-        width,
-        height: iconBox.height,
+        x: tabBox.left - listBox.left,
+        y: tabBox.top - listBox.top,
+        width: tabBox.width,
+        height: tabBox.height,
         ready: true,
       });
     };
@@ -107,7 +105,7 @@ export function AdminBottomNav({
   }, [glow]);
 
   const itemClass = (active: boolean) =>
-    "c-nav-tab flex min-w-[58px] flex-col items-center gap-1 rounded-2xl px-3 py-1 text-[10px] font-semibold " +
+    "c-nav-tab flex min-w-[58px] flex-col items-center gap-0.5 rounded-2xl px-3 py-1 text-[10px] font-semibold " +
     (active ? "c-nav-item--active" : "text-muted-foreground");
 
   return (
