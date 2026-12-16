@@ -19,10 +19,10 @@ const MAIN: Item[] = [
   { value: "entries", label: "Entries", icon: Clock },
   { value: "payouts", label: "Payout", icon: DollarSign },
   { value: "receipts", label: "Receipts", icon: Receipt },
-  { value: "schedule", label: "Schedule", icon: CalendarDays },
 ];
 
 const MORE: Item[] = [
+  { value: "schedule", label: "Schedule", icon: CalendarDays },
   { value: "sites", label: "Job Sites", icon: MapPin },
   { value: "workers", label: "Workers", icon: Users },
   { value: "audit", label: "Audit Log", icon: ShieldCheck },
