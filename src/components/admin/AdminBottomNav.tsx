@@ -48,7 +48,8 @@ export function AdminBottomNav({
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const previousGlow = useRef<GlowPosition | null>(null);
   const moreActive = MORE.some((m) => m.value === value);
-  const activeKey = moreActive ? "more" : value;
+  const moreHighlighted = open || moreActive;
+  const activeKey = moreHighlighted ? "more" : value;
 
   useEffect(() => {
     const list = listRef.current;
@@ -124,7 +125,7 @@ export function AdminBottomNav({
         />
         {MAIN.map((item) => {
           const Icon = item.icon;
-          const active = value === item.value;
+          const active = activeKey === item.value;
           return (
             <li key={item.value}>
               <button
@@ -133,7 +134,7 @@ export function AdminBottomNav({
                 }}
                 type="button"
                 onClick={() => onValueChange(item.value)}
-                aria-current={active ? "page" : undefined}
+                aria-current={value === item.value ? "page" : undefined}
                 className={itemClass(active)}
               >
                 <span className="c-nav-icon grid h-9 w-9 place-items-center rounded-full">
@@ -152,12 +153,12 @@ export function AdminBottomNav({
                   tabRefs.current.more = node;
                 }}
                 type="button"
-                className={itemClass(moreActive)}
+                className={itemClass(moreHighlighted)}
                 aria-label="More tabs"
                 aria-current={moreActive ? "page" : undefined}
               >
                 <span className="c-nav-icon grid h-9 w-9 place-items-center rounded-full">
-                  <MoreHorizontal className="h-[19px] w-[19px]" strokeWidth={moreActive ? 2.35 : 2.1} />
+                  <MoreHorizontal className="h-[19px] w-[19px]" strokeWidth={moreHighlighted ? 2.35 : 2.1} />
                 </span>
                 <span className="tracking-tight">More</span>
               </button>
