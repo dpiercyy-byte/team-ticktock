@@ -760,30 +760,17 @@
   color: var(--background);
 }
 
-/* Bottom nav tab outlines */
+/* Bottom nav feedback stays borderless; selection uses the shared glow. */
 .c-nav-tab {
-  transition: transform 220ms cubic-bezier(.34,1.56,.64,1), border-color 180ms, background-color 180ms, box-shadow 180ms, color 180ms;
+  transition: background-color 180ms, color 180ms;
 }
 @media (hover: hover) {
   .c-nav-tab:hover {
-    border-color: color-mix(in oklab, var(--primary) 40%, transparent);
     background-color: color-mix(in oklab, var(--primary) 6%, transparent);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 8%, transparent);
   }
 }
-.c-nav-tab--active {
-  border-color: color-mix(in oklab, var(--primary) 45%, transparent);
-  background-color: color-mix(in oklab, var(--primary) 8%, transparent);
-  transform: scale(1.06);
-  animation: c-nav-inflate 360ms cubic-bezier(.34,1.56,.64,1);
-}
-@keyframes c-nav-inflate {
-  0% { transform: scale(1); }
-  60% { transform: scale(1.1); }
-  100% { transform: scale(1.06); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .c-nav-tab, .c-nav-tab--active { animation: none; transition: none; }
+  .c-nav-tab { transition: none; }
 }
 
 .c-subtab {
@@ -867,17 +854,16 @@
 .c-nav-tab:focus:not(:focus-visible), .c-subtab:focus:not(:focus-visible) {
   outline: none; box-shadow: none; --tw-ring-shadow: 0 0 #0000; --tw-ring-offset-shadow: 0 0 #0000;
 }
-.c-nav-tab--active, .c-subtab[data-state="active"] {
+.c-subtab[data-state="active"] {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent);
   --tw-ring-shadow: 0 0 #0000; --tw-ring-offset-shadow: 0 0 #0000;
 }
 @media (hover: hover) {
-  .c-nav-tab:hover, .c-subtab:hover {
+  .c-subtab:hover {
     transform: scale(1.04);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent),
                 0 0 0 3px color-mix(in oklab, var(--primary) 8%, transparent);
   }
-  .c-nav-tab--active:hover { transform: scale(1.06); }
   .c-subtab[data-state="active"]:hover { transform: scale(1.02); }
 }
 
