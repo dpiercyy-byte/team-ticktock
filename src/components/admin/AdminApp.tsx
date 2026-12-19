@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { SwipeTabPanel } from "@/components/ui/swipeable-tabs";
 import { AdminBottomNav } from "@/components/admin/AdminBottomNav";
-import { WeeklyReimbursementViewer, type ReimbursementView } from "@/components/admin/WeeklyReimbursementViewer";
+import { WeeklyReimbursementViewer } from "@/components/admin/WeeklyReimbursementViewer";
 import { WorkerLifetimeDetail } from "@/components/admin/WorkerLifetimeDetail";
 
 import { Switch } from "@/components/ui/switch";
@@ -310,7 +310,6 @@ function AdminDashboard({
   onLogout: () => void;
 }) {
   const [activeTab, setActiveTab] = useState("entries");
-  const [reimbursementView, setReimbursementView] = useState<ReimbursementView>("popup");
   const [receiptsFocus, setReceiptsFocus] = useState<{ workerId: string; weekStart: string; nonce: number } | null>(null);
   const openReceipts = (workerId: string, weekStart: string) => {
     setReceiptsFocus({ workerId, weekStart, nonce: Date.now() });
@@ -330,7 +329,7 @@ function AdminDashboard({
 
             <SwipeTabPanel tabKey={activeTab} tabs={ADMIN_TABS}>
               <TabsContent value="entries">
-                <EntriesTab token={token} updateToken={updateToken} focus={entriesFocus} reimbursementView={reimbursementView} onReimbursementViewChange={setReimbursementView} onOpenReceipts={openReceipts} />
+                <EntriesTab token={token} updateToken={updateToken} focus={entriesFocus} onOpenReceipts={openReceipts} />
               </TabsContent>
               <TabsContent value="schedule">
                 <SchedulePanel token={token} updateToken={updateToken} />
@@ -381,15 +380,11 @@ function EntriesTab({
   token,
   updateToken,
   focus,
-  reimbursementView,
-  onReimbursementViewChange,
   onOpenReceipts,
 }: {
   token: string;
   updateToken: (t: string) => void;
   focus?: { workerId: string; weekStart: string; nonce: number } | null;
-  reimbursementView: ReimbursementView;
-  onReimbursementViewChange: (view: ReimbursementView) => void;
   onOpenReceipts: (workerId: string, weekStart: string) => void;
 }) {
   const listW = useServerFn(listWorkersAdmin);
@@ -458,7 +453,7 @@ function EntriesTab({
   const [weekStart, setWeekStart] = useState<string>(() => startOfWeekISO());
   const [calOpen, setCalOpen] = useState(false);
   const [reimbursementsOpen, setReimbursementsOpen] = useState(false);
-  useEffect(() => { setReimbursementsOpen(false); }, [workerId, weekStart, reimbursementView]);
+  useEffect(() => { setReimbursementsOpen(false); }, [workerId, weekStart]);
   const [addDefaults, setAddDefaults] = useState<
     { clockIn: string; clockOut: string; assignedJobSiteIds: string[] } | undefined
   >(undefined);
@@ -862,26 +857,13 @@ function EntriesTab({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Stat label="Hours" value={fmtHours(weekHours)} />
         <Stat label="Wages" value={fmtMoney(weekWages)} />
-        <button type="button" aria-label="View weekly reimbursements" disabled={!workerId} className="text-left rounded-xl focus-visible:outline-2 focus-visible:outline-primary" onClick={() => { if (!workerId) return; if (reimbursementView === "tab") onOpenReceipts(workerId, weekStart); else setReimbursementsOpen((open) => !open); }}>
+        <button type="button" aria-label="View weekly reimbursements" disabled={!workerId} className="text-left rounded-xl focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setReimbursementsOpen(true)}>
           <Stat label="Reimburse" value={fmtMoney(weekReimb)} />
         </button>
         <Stat label="Total" value={fmtMoney(weekTotal)} variant="total" />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Label htmlFor="reimbursement-view" className="text-xs text-muted-foreground">Try receipt view</Label>
-        <Select value={reimbursementView} onValueChange={(value) => onReimbursementViewChange(value as ReimbursementView)}>
-          <SelectTrigger id="reimbursement-view" aria-label="Try receipt view" className="w-[190px] h-9"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="popup">1 · Pop-up</SelectItem><SelectItem value="tab">2 · Receipts tab</SelectItem><SelectItem value="inline">3 · Inline</SelectItem></SelectContent>
-        </Select>
-        <span className="text-xs text-muted-foreground">Then tap Reimburse above</span>
-      </div>
-      {workerId && reimbursementView === "inline" && reimbursementsOpen && <section aria-label="Weekly reimbursements" className="cw-day-card space-y-3 p-4">
-        <div className="flex justify-between gap-2"><h2 className="font-semibold">Weekly reimbursements</h2><Button variant="ghost" size="sm" onClick={() => setReimbursementsOpen(false)}>Hide receipts</Button></div>
-        <p className="text-xs text-muted-foreground">{wq.data?.find((w) => w.id === workerId)?.name} · {weekRangeLabel(weekStart)}</p>
-        <WeeklyReimbursementViewer key={`${workerId}-${weekStart}`} token={token} updateToken={updateToken} workerId={workerId} weekStart={weekStart} onOpenReceipts={() => onOpenReceipts(workerId, weekStart)} />
-      </section>}
-      <Dialog open={reimbursementView === "popup" && reimbursementsOpen} onOpenChange={setReimbursementsOpen}>
+      <Dialog open={reimbursementsOpen} onOpenChange={setReimbursementsOpen}>
         <DialogContent className="max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl" aria-describedby={undefined}>
           <DialogHeader><DialogTitle>Weekly reimbursements</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">{wq.data?.find((w) => w.id === workerId)?.name} · {weekRangeLabel(weekStart)}</p>

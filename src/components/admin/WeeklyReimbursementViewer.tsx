@@ -7,8 +7,6 @@ import { belongsToReimbursementWeek } from "@/lib/weekly-receipts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
-export type ReimbursementView = "popup" | "tab" | "inline";
-
 export function WeeklyReimbursementViewer({ token, updateToken, workerId, weekStart, onOpenReceipts }: {
   token: string;
   updateToken: (token: string) => void;
