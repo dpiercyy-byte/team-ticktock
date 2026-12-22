@@ -16,7 +16,7 @@ function receipt(
     parsedVendor: "THE HOME DEPOT",
     parsedTotal: 142.5,
     parsedDate: "2026-12-04",
-    createdAt: "2026-12-04T15:00:00.000Z",
+    createdAt: id === "a" ? "2026-12-04T15:00:00.000Z" : "2026-12-04T16:00:00.000Z",
     ...overrides,
   };
 }
@@ -24,7 +24,7 @@ function receipt(
 describe("receipt duplicate matching", () => {
   it("matches the same vendor and total on the same receipt date", () => {
     expect(findDuplicateGroups([receipt("a"), receipt("b")], NOW)).toEqual([
-      { key: "a:b", receiptIds: ["a", "b"] },
+      { key: "a:b", originalReceiptId: "a", receiptIds: ["b"] },
     ]);
   });
 
@@ -80,5 +80,59 @@ describe("receipt duplicate matching", () => {
     const pair = canonicalReceiptPair("b", "a");
     expect(pair).toBe("a:b");
     expect(findDuplicateGroups([receipt("a"), receipt("b")], NOW, 30, [pair])).toEqual([]);
+  });
+});
+
+describe("protecting earlier receipts", () => {
+  it("uses upload order, not ID or input order", () => {
+    const original = receipt("z", { createdAt: "2026-12-04T10:00:00Z" });
+    const newer = receipt("a", { createdAt: "2026-12-04T11:00:00Z" });
+    for (const items of [[newer, original], [original, newer]]) {
+      expect(findDuplicateGroups(items, NOW)).toEqual([
+        { key: "a:z", originalReceiptId: "z", receiptIds: ["a"] },
+      ]);
+    }
+  });
+
+  it("shows both newer copies and preserves the original after a deletion", () => {
+    const original = receipt("a");
+    const b = receipt("b");
+    const c = receipt("c", { createdAt: "2026-12-04T17:00:00Z" });
+    expect(findDuplicateGroups([c, b, original], NOW)).toEqual([
+      { key: "a:b:c", originalReceiptId: "a", receiptIds: ["b", "c"] },
+    ]);
+    expect(findDuplicateGroups([c, original], NOW)).toEqual([
+      { key: "a:c", originalReceiptId: "a", receiptIds: ["c"] },
+    ]);
+    expect(findDuplicateGroups([original], NOW)).toEqual([]);
+  });
+
+  it("never pairs an indirect match with the earliest receipt", () => {
+    const groups = findDuplicateGroups([
+      receipt("a"),
+      receipt("b", { parsedDate: "2026-12-05" }),
+      receipt("c", { parsedDate: "2026-12-06", createdAt: "2026-12-04T17:00:00Z" }),
+    ], NOW);
+    expect(groups).toEqual([
+      { key: "a:b", originalReceiptId: "a", receiptIds: ["b"] },
+      { key: "b:c", originalReceiptId: "b", receiptIds: ["c"] },
+    ]);
+  });
+
+  it("does not offer ambiguous tied or invalid upload times", () => {
+    for (const timestamp of ["2026-12-04T15:00:00.000Z", "invalid", ""]) {
+      expect(findDuplicateGroups([
+        receipt("a"), receipt("b", { createdAt: timestamp }),
+      ], NOW)).toEqual([]);
+    }
+  });
+
+  it("keeps dismissals attached to the actual earlier/newer pair", () => {
+    expect(findDuplicateGroups([
+      receipt("a"), receipt("b"),
+      receipt("c", { createdAt: "2026-12-04T17:00:00Z" }),
+    ], NOW, 30, [canonicalReceiptPair("a", "b")])).toEqual([
+      { key: "a:c", originalReceiptId: "a", receiptIds: ["c"] },
+    ]);
   });
 });

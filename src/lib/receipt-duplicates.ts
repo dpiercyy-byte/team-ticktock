@@ -8,6 +8,9 @@ export type DuplicateReceiptInput = {
 
 export type ReceiptDuplicateGroup = {
   key: string;
+  /** Earlier direct-match reference; never a deletion target in duplicate review. */
+  originalReceiptId: string;
+  /** Newer uploads only. */
   receiptIds: string[];
 };
 
@@ -52,44 +55,30 @@ export function findDuplicateGroups(
     return [{ ...item, vendor, totalCents, comparisonDay }];
   });
 
-  const parents = new Map(candidates.map((item) => [item.id, item.id]));
-  const root = (id: string): string => {
-    const parent = parents.get(id);
-    if (parent == null || parent === id) return id;
-    const ancestor = root(parent);
-    parents.set(id, ancestor);
-    return ancestor;
-  };
-  const join = (a: string, b: string) => {
-    const aRoot = root(a);
-    const bRoot = root(b);
-    if (aRoot !== bRoot) parents.set(bRoot, aRoot);
-  };
-
-  for (let a = 0; a < candidates.length; a += 1) {
-    const left = candidates[a]!;
-    for (let b = a + 1; b < candidates.length; b += 1) {
-      const right = candidates[b]!;
-      if (left.vendor !== right.vendor || left.totalCents !== right.totalCents) continue;
-      if (Math.abs(left.comparisonDay - right.comparisonDay) > 1) continue;
-      if (dismissed.has(canonicalReceiptPair(left.id, right.id))) continue;
-      join(left.id, right.id);
-    }
+  const uploaded = candidates.flatMap((item) => {
+    const uploadedAt = Date.parse(item.createdAt);
+    return Number.isFinite(uploadedAt) ? [{ ...item, uploadedAt }] : [];
+  }).sort((a, b) => a.uploadedAt - b.uploadedAt || a.id.localeCompare(b.id));
+  type Candidate = (typeof uploaded)[number];
+  const matches = (a: Candidate, b: Candidate) =>
+    a.vendor === b.vendor && a.totalCents === b.totalCents &&
+    Math.abs(a.comparisonDay - b.comparisonDay) <= 1;
+  const grouped = new Map<string, string[]>();
+  for (const newer of uploaded) {
+    // Equal upload times cannot safely establish which copy to remove.
+    if (uploaded.some((other) => other.id !== newer.id &&
+      other.uploadedAt === newer.uploadedAt && matches(other, newer))) continue;
+    const original = uploaded.find((earlier) =>
+      earlier.uploadedAt < newer.uploadedAt && matches(earlier, newer) &&
+      !dismissed.has(canonicalReceiptPair(earlier.id, newer.id)));
+    if (!original) continue;
+    const copies = grouped.get(original.id) ?? [];
+    copies.push(newer.id);
+    grouped.set(original.id, copies);
   }
-
-  const grouped = new Map<string, DuplicateReceiptInput[]>();
-  for (const item of candidates) {
-    const key = root(item.id);
-    const group = grouped.get(key) ?? [];
-    group.push(item);
-    grouped.set(key, group);
-  }
-
-  return Array.from(grouped.values())
-    .filter((group) => group.length > 1)
-    .map((group) => {
-      const receiptIds = group.map((item) => item.id).sort();
-      return { key: receiptIds.join(":"), receiptIds };
-    })
-    .sort((a, b) => a.key.localeCompare(b.key));
+  return Array.from(grouped, ([originalReceiptId, receiptIds]) => ({
+    key: [originalReceiptId, ...receiptIds].sort().join(":"),
+    originalReceiptId,
+    receiptIds,
+  }));
 }

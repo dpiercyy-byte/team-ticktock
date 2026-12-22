@@ -2950,6 +2950,7 @@ function ReceiptsTab({ token, updateToken, focus, onBackToEntries, onShowAllRece
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adminAddOpen, setAdminAddOpen] = useState(false);
   const [confirmDel, setConfirmDel] = useState<any | null>(null);
+  const [duplicateDeleteId, setDuplicateDeleteId] = useState<string | null>(null);
   const [reviewDuplicates, setReviewDuplicates] = useState(false);
   const [dismissingPair, setDismissingPair] = useState<string | null>(null);
 
@@ -3553,7 +3554,7 @@ function ReceiptsTab({ token, updateToken, focus, onBackToEntries, onShowAllRece
             <DialogTitle>Review possible duplicates</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            These receipts from the last 30 days have the same vendor and total, with matching or adjacent dates.
+            These newer uploads from the last 30 days may be duplicates. The earlier receipt is kept out of this review to prevent accidental deletion.
           </p>
           <div className="space-y-4">
             {duplicateGroups.map((group, groupIndex) => {
@@ -3561,13 +3562,13 @@ function ReceiptsTab({ token, updateToken, focus, onBackToEntries, onShowAllRece
                 const receipt = receiptById.get(id);
                 return receipt ? [receipt] : [];
               });
-              const primary = receipts[0];
+              const primary = receiptById.get(group.originalReceiptId);
               if (!primary) return null;
               return (
                 <section key={group.key} className="space-y-2">
                   <h3 className="text-sm font-semibold">Possible duplicate set {groupIndex + 1}</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {receipts.map((receipt, receiptIndex) => {
+                    {receipts.map((receipt) => {
                       const pair = canonicalReceiptPair(primary.id, receipt.id);
                       return (
                         <div key={receipt.id} className="cw-day-card overflow-hidden">
@@ -3590,6 +3591,8 @@ function ReceiptsTab({ token, updateToken, focus, onBackToEntries, onShowAllRece
                             )}
                           </div>
                           <div className="p-3 space-y-2">
+                            <p className="text-xs font-medium text-warning">Newer upload — possible duplicate</p>
+                            <p className="text-xs text-muted-foreground">Uploaded {fmtDate(receipt.createdAt)} · {fmtTime(receipt.createdAt)}</p>
                             <div className="flex items-start justify-between gap-2">
                               <p className="min-w-0 font-medium text-sm break-words">
                                 {receipt.parsedVendor || receipt.description}
@@ -3609,12 +3612,12 @@ function ReceiptsTab({ token, updateToken, focus, onBackToEntries, onShowAllRece
                                 variant="outline"
                                 size="sm"
                                 className="text-destructive hover:text-destructive"
-                                onClick={() => setConfirmDel(receipt)}
+                                onClick={() => { setDuplicateDeleteId(receipt.id); setConfirmDel(receipt); }}
                               >
                                 <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                                Delete duplicate
+                                Delete newer copy
                               </Button>
-                              {receiptIndex > 0 && (
+                              {(
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -3663,11 +3666,12 @@ function ReceiptsTab({ token, updateToken, focus, onBackToEntries, onShowAllRece
 
 
 
-      <AlertDialog open={!!confirmDel} onOpenChange={(o) => !o && setConfirmDel(null)}>
+      <AlertDialog open={!!confirmDel} onOpenChange={(o) => { if (!o) { setConfirmDel(null); setDuplicateDeleteId(null); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this receipt?</AlertDialogTitle>
+            <AlertDialogTitle>{duplicateDeleteId ? "Delete this newer copy?" : "Delete this receipt?"}</AlertDialogTitle>
             <AlertDialogDescription>
+              {duplicateDeleteId ? `This removes only the newer upload (${fmtDate(confirmDel.createdAt)} · ${fmtTime(confirmDel.createdAt)}). The earlier receipt is not being deleted. ` : ""}
               This permanently removes the receipt
               {confirmDel?.parsedVendor ? ` from ${confirmDel.parsedVendor}` : ""}
               {confirmDel ? ` (${fmtMoney(confirmDel.amount)})` : ""} and its uploaded file. This
@@ -3681,6 +3685,15 @@ function ReceiptsTab({ token, updateToken, focus, onBackToEntries, onShowAllRece
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 if (!confirmDel) return;
+                if (duplicateDeleteId && (duplicateDeleteId !== confirmDel.id ||
+                  !findDuplicateGroups(qc.getQueryData<any[]>(["all-receipts", focus?.workerId, focus?.weekStart]) ?? [], new Date(), 30,
+                    qc.getQueryData<string[]>(["receipt-duplicate-dismissals"]) ?? [])
+                    .some((group) => group.receiptIds.includes(duplicateDeleteId)))) {
+                  toast.warning("This receipt is no longer a confirmed newer copy. Refresh and review again.");
+                  setConfirmDel(null);
+                  setDuplicateDeleteId(null);
+                  return;
+                }
                 const notice = toast.loading("Deleting receipt and checking Google Sheets…");
                 try {
                   const r = await deleteFn({ data: { token, id: confirmDel.id } });
@@ -3695,10 +3708,11 @@ function ReceiptsTab({ token, updateToken, focus, onBackToEntries, onShowAllRece
                   toast.error(e?.message || "Failed to delete", { id: notice });
                 } finally {
                   setConfirmDel(null);
+                  setDuplicateDeleteId(null);
                 }
               }}
             >
-              Delete
+              {duplicateDeleteId ? "Delete newer copy" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
